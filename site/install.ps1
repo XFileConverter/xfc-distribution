@@ -112,7 +112,7 @@ if ($addPath -and -not $Yes) {
     try {
         $answer = Read-Host "Add $Dir to your user Path, so xfc-cli works in any terminal? [Y/n]"
         if ($answer -match '^[nN]') { $addPath = $false }
-    } catch { }  # no console to ask: the default
+    } catch { Write-Verbose 'no console to ask: adding it (the default)' }
 }
 $added = $false
 if ($addPath) {

@@ -24,8 +24,10 @@ jobs:
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
-          $found = Invoke-ScriptAnalyzer -Path site/install.ps1, tests/smoke.ps1 -Severity Error, Warning `
-            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions
+          $found = foreach ($f in 'site/install.ps1', 'tests/smoke.ps1') {
+            Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning `
+              -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions
+          }
           $found | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
           if ($found) { exit 1 }
 
