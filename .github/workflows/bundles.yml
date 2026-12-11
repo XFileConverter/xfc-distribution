@@ -1,0 +1,112 @@
+# Build the bundles (one per platform, each on its own OS and CPU) and smoke-test each one on a
+# fresh runner through the install script, with no Python on the PATH. Called by ci.yml and
+# release.yml; the bundles are kept as the artifact "bundles".
+name: Bundles
+
+on:
+  workflow_call:
+    inputs:
+      platforms:
+        description: the platforms, as a JSON list of {platform, os} (default all four)
+        type: string
+        default: >-
+          [{"platform": "linux-x86_64", "os": "ubuntu-latest"},
+           {"platform": "linux-aarch64", "os": "ubuntu-24.04-arm"},
+           {"platform": "windows-x86_64", "os": "windows-latest"},
+           {"platform": "macos-aarch64", "os": "macos-latest"}]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.platforms) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build
+        shell: bash
+        run: |
+          uv run --no-project -p 3.13 python -I build/bundle.py --out dist
+          name=$(ls dist | grep -E '\.(tar\.gz|zip)$')
+          [ "$name" = "xfileconverter-${{ matrix.platform }}.${name#*.}" ] || { echo "::error::unexpected $name"; exit 1; }
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  smoke:
+    name: smoke ${{ matrix.platform }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.platforms) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundle-${{ matrix.platform }}
+          path: dist
+      - name: Checksums
+        shell: bash
+        run: cd dist && sha256sum xfileconverter-* | grep -v '\.json$' > SHA256SUMS && cat SHA256SUMS
+      # Linux: a Debian container, which has no Python (ca-certificates only, for HTTPS)
+      - name: Smoke test (Debian, no Python)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/w:ro" -w /w debian:stable-slim sh -c '
+            apt-get update -qq >/dev/null && apt-get install -yqq --no-install-recommends ca-certificates >/dev/null
+            ! command -v python3 || { echo "python3 is on the PATH"; exit 1; }
+            sh tests/smoke.sh dist'
+      - name: Smoke test (macOS, PATH without Homebrew or the tool cache)
+        if: runner.os == 'macOS'
+        run: env PATH=/usr/bin:/bin:/usr/sbin:/sbin sh tests/smoke.sh dist
+      - name: Smoke test (Windows, PATH without Python)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:SystemRoot\System32\Wbem"
+          if (Get-Command python -ErrorAction SilentlyContinue) { throw 'python is on the PATH' }
+          & "$env:ProgramFiles\PowerShell\7\pwsh.exe" -NoProfile -File tests/smoke.ps1 dist
+      - name: Smoke test (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:SystemRoot\System32\Wbem"
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/smoke.ps1 dist
+
+  collect:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bundle-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum xfileconverter-*.tar.gz xfileconverter-*.zip 2>/dev/null > SHA256SUMS; cat SHA256SUMS; ls -l
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundles
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

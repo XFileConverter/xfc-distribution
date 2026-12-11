@@ -1,0 +1,56 @@
+# Serve site/ (the install scripts) at https://xfileconverter.github.io/xfc-distribution/
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # `irm … | iex` needs the script as text: check what Pages serves, in both PowerShells
+  check:
+    needs: deploy
+    runs-on: windows-latest
+    steps:
+      - name: irm returns text (PowerShell 7)
+        shell: pwsh
+        run: |
+          $s = irm https://xfileconverter.github.io/xfc-distribution/install.ps1
+          if ($s -isnot [string] -or $s -notmatch 'XFileConverter installer') { throw "got $($s.GetType())" }
+          [scriptblock]::Create($s) | Out-Null
+      - name: irm returns text (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $s = irm https://xfileconverter.github.io/xfc-distribution/install.ps1
+          if ($s -isnot [string] -or $s -notmatch 'XFileConverter installer') { throw "got $($s.GetType())" }
+          [scriptblock]::Create($s) | Out-Null
+      - name: curl gets the sh script
+        shell: bash
+        run: curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | head -3 | grep -q 'XFileConverter installer'

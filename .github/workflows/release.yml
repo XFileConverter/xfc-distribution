@@ -1,0 +1,65 @@
+# Push a tag vX.Y.Z (git tag -a v0.1.0 -m "…" && git push origin v0.1.0) to build, smoke-test and
+# publish the bundles of all four platforms with SHA256SUMS. The install scripts download from
+# the latest release. The bundles contain the newest released modules at build time.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag
+        run: |
+          echo "$GITHUB_REF_NAME" | grep -Eq '^v0\.[0-9]+\.[0-9]+$' \
+            || { echo "::error::tags are v0.x.y (versions stay below 1.0.0)"; exit 1; }
+
+  bundles:
+    needs: check
+    uses: ./.github/workflows/bundles.yml
+
+  release:
+    needs: bundles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundles
+          path: dist
+      - name: Release notes
+        run: |
+          {
+            echo "Portable XFileConverter folders: no Python or other software needed."
+            echo
+            echo "**Install** (recommended; no browser download warnings):"
+            echo
+            echo '- Linux, macOS: `curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | sh`'
+            echo '- Windows (PowerShell): `irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex`'
+            echo
+            echo "Or download the file for your system below and unpack it anywhere."
+            echo "See [Installing](https://xfileconverter.github.io/xfc-docs/installing/)."
+            echo
+            echo "**Contents** (they update themselves with \`xfc-cli modules update\`):"
+            echo
+            jq -r 'to_entries[] | "- \(.key) \(.value)"' dist/xfileconverter-linux-x86_64.json
+          } > notes.md
+          cat notes.md
+          rm dist/*.json
+          ls -l dist
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/xfileconverter-*
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file notes.md --title "$GITHUB_REF_NAME" --latest

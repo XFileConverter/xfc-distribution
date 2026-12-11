@@ -1,0 +1,16 @@
+name: CI (macOS, advisory)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundles:
+    uses: ./.github/workflows/bundles.yml
+    with:
+      platforms: '[{"platform": "macos-aarch64", "os": "macos-latest"}]'
