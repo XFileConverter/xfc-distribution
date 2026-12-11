@@ -49,7 +49,8 @@ step "move the folder (to a path with a space) and convert again"
 mv "$w/apps/XFileConverter" "$w/moved folder"
 "$w/moved folder/xfc-cli" convert "$w/in.png" -t gif -o "$w/out.gif"
 [ -s "$w/out.gif" ] || fail "no GIF written after the move"
-"$w/moved folder/xfc-cli" --xfc-launcher status
+"$w/moved folder/xfc-cli" --xfc-launcher status | tee "$w/status"
+grep -q "uv [0-9]" "$w/status" || fail "status names no uv version"
 
 step "--no-path leaves ~/.local/bin alone"
 rm -rf "$HOME/.local/bin"

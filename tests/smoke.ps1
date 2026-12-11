@@ -14,7 +14,9 @@ $env:XFC_DOWNLOAD_URL = $Dist
 function Step([string]$Text) { Write-Host "`n==> $Text" }
 function Check([bool]$Ok, [string]$Text) { if (-not $Ok) { throw "FAILED: $Text" } }
 function Run([string]$Exe) {  # run, show the output, return the exit code
-    & $Exe @args 2>&1 | ForEach-Object { Write-Host $_ }
+    # Windows PowerShell 5.1 turns redirected stderr lines into errors, which 'Stop' would throw
+    $ErrorActionPreference = 'Continue'
+    & $Exe @args 2>&1 | ForEach-Object { Write-Host "$_" }
     return $LASTEXITCODE
 }
 
@@ -60,6 +62,9 @@ $out = Join-Path $w 'out.bmp'
 Check ((Run "$moved\xfc-cli.exe" convert (Join-Path $w 'in.png') -t bmp -o $out) -eq 0) 'convert after the move failed'
 Check (Test-Path $out) 'no BMP written after the move'
 Check ((Run "$moved\xfc-cli.cmd" --xfc-launcher status) -eq 0) 'status through the .cmd failed'
+$status = & "$moved\xfc-cli.exe" --xfc-launcher status | Out-String
+Check ($status -match 'uv [0-9]') "status names no uv version: $status"
+Check ($status -match 'launcher [0-9]') "status names no launcher version: $status"
 
 Step '-NoPath leaves the user Path alone'
 $second = Join-Path $w 'second'
