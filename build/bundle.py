@@ -238,7 +238,9 @@ def main() -> int:
     if folder.exists():
         raise SystemExit(f"{folder} exists")
     try:
-        index = json.loads(fetch(args.registry or INDEX))
+        url = args.registry or INDEX
+        # GitHub Pages caches for minutes: a release just made must be in the bundle
+        index = json.loads(fetch(f"{url}{'&' if '?' in url else '?'}t={int(time.time())}"))
         core = unpack_module(index, "xfc.core", work / "src")
         manager = unpack_module(index, "xfc.manager", work / "src")
         cmd = [sys.executable, "-I", "-c", SHIM, str(core), str(manager), "init", str(folder)]

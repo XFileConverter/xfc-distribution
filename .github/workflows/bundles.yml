@@ -102,7 +102,12 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum xfileconverter-*.tar.gz xfileconverter-*.zip 2>/dev/null > SHA256SUMS; cat SHA256SUMS; ls -l
+        run: |
+          cd dist
+          find . -maxdepth 1 \( -name 'xfileconverter-*.tar.gz' -o -name 'xfileconverter-*.zip' \) -printf '%f\n' \
+            | sort | xargs sha256sum > SHA256SUMS
+          cat SHA256SUMS
+          ls -l
       - uses: actions/upload-artifact@v7
         with:
           name: bundles
