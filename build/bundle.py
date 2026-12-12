@@ -120,6 +120,22 @@ def check(folder: Path, state: dict) -> None:
         raise SystemExit(f"the folder lacks {', '.join(missing)}")
 
 
+def check_current(index: dict, state: dict) -> None:
+    """The manager reads the index without bypassing the Pages cache: right after a release it can
+    install the previous version. Fail then, rather than ship it (the cache expires in minutes)."""
+    old = []
+    for mid, m in state["modules"].items():
+        if mid in index["modules"] and index["modules"][mid].get("default"):
+            latest = latest_stable(index, mid)["version"]
+            if m["active"]["version"] != latest:
+                old.append(f"{mid} {m['active']['version']} (latest {latest})")
+    if old:
+        raise SystemExit(
+            f"the folder got older versions: {', '.join(old)}; the registry index was probably "
+            "still cached (GitHub Pages, about 10 minutes): build again later"
+        )
+
+
 def license_files(folder: Path) -> list[str]:
     """License files already in the folder (Python, modules, packages in their environments)."""
     found = []
@@ -253,6 +269,7 @@ def main() -> int:
         clean(folder)
         state = json.loads((folder / "state" / "installed.json").read_text(encoding="utf-8"))
         check(folder, state)
+        check_current(index, state)
         (folder / "README.txt").write_text(readme(state), encoding="utf-8")
         (folder / "THIRD-PARTY-NOTICES.txt").write_text(notices(folder, state), encoding="utf-8")
         archive = pack(folder, Path(args.out).resolve(), name)

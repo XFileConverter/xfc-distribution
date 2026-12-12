@@ -25,7 +25,7 @@ function Install([string[]]$Options) {  # run the installer silently, show its l
     $p = Start-Process -FilePath $Setup -ArgumentList $all -Wait -PassThru
     if (Test-Path $log) {
         # Inno Setup's own lines are many: show those of this script (its Log calls) and errors
-        Get-Content $log | Where-Object { $_ -match 'xfc-cli|Problem|Exception|Error|Abort|Checking|Downloading|Preparing|Finishing' } |
+        Get-Content $log | Where-Object { $_ -notmatch 'Dest filename:|Creating directory:' -and $_ -match 'xfc-cli|Problem|Exception|Error|Abort|Checking|Downloading|Preparing|Finishing|Newer' } |
             ForEach-Object { Write-Host "  log: $_" }
     }
     Write-Host "  installer exit code: $($p.ExitCode)"
