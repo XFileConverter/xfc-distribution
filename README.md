@@ -5,12 +5,17 @@ that install them. Design: xfc-docs `design/distribution.md` (phase 5).
 
 ## Install
 
-```sh
-curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | sh     # Linux, macOS
-```
+**Windows:** the installer, `xfileconverter-setup-windows-x86_64.exe` from the
+[latest release](https://github.com/XFileConverter/xfc-distribution/releases/latest) (recommended), or in PowerShell:
 
 ```powershell
-irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex          # Windows
+irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex
+```
+
+**Linux, macOS:**
+
+```sh
+curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | sh
 ```
 
 See [Installing](https://xfileconverter.github.io/xfc-docs/installing/) for options and manual downloads.
@@ -21,6 +26,7 @@ See [Installing](https://xfileconverter.github.io/xfc-docs/installing/) for opti
 |---|---|
 | `build/bundle.py` | Builds the bundle for the machine it runs on: `python -m xfc_manager init` from the public registry into a clean folder, cleanup, notices, archive. |
 | `site/` | `install.sh`, `install.ps1` and a small page, served by GitHub Pages (`pages.yml`). |
+| `installer/xfc.iss` | The Windows installer (Inno Setup 7); `build/installer_modules.py` writes its module list from `modules.tsv`, `installer.yml` builds and tests it. |
 | `tests/smoke.sh`, `tests/smoke.ps1` | Install a bundle through the install script, convert, check for updates, move the folder, convert again. |
 | `.github/workflows/bundles.yml` | Build on each platform, then smoke-test on a fresh runner without Python (a Debian container on Linux). |
 

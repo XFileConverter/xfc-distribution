@@ -52,12 +52,12 @@ jobs:
           {
             echo "Portable XFileConverter folders: no Python or other software needed."
             echo
-            echo "**Install** (recommended; no browser download warnings):"
+            echo "**Install:**"
             echo
+            echo '- Windows: the installer, `xfileconverter-setup-windows-x86_64.exe` below (recommended; it is unsigned,'
+            echo '  so Windows asks for confirmation: "More info" → "Run anyway"). Without that warning, in PowerShell:'
+            echo '  `irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex`'
             echo '- Linux, macOS: `curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | sh`'
-            echo '- Windows (PowerShell): `irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex`'
-            echo '- Windows installer: `xfileconverter-setup-windows-x86_64.exe` below (pick the modules to install;'
-            echo '  unsigned, so Windows asks for confirmation: "More info" → "Run anyway")'
             echo
             echo "Or download the file for your system below and unpack it anywhere."
             echo "See [Installing](https://xfileconverter.github.io/xfc-docs/installing/)."
