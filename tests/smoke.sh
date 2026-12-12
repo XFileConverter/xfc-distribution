@@ -29,8 +29,18 @@ if sh "$install" --dir "$w/apps/XFileConverter" --no-path 2>"$w/err"; then
 fi
 grep -q "already installed" "$w/err" || fail "unexpected message: $(cat "$w/err")"
 
-step "convert PNG -> WebP through the link"
+step "with no converter installed, convert names the module to install"
 cp "$here/sample.png" "$w/in.png"
+"$HOME/.local/bin/xfc-cli" modules uninstall --yes conv.pillow fmt.raster >/dev/null 2>&1 || true
+if "$HOME/.local/bin/xfc-cli" convert "$w/in.png" -t webp 2>"$w/err"; then
+    fail "converted without a converter"
+fi
+grep -q "modules install conv.pillow" "$w/err" || fail "no install hint: $(cat "$w/err")"
+
+step "install conv.pillow (it is not a default module)"
+"$HOME/.local/bin/xfc-cli" modules install --yes conv.pillow
+
+step "convert PNG -> WebP through the link"
 "$HOME/.local/bin/xfc-cli" convert "$w/in.png" -t webp
 [ -s "$w/in.webp" ] || fail "no WebP written"
 

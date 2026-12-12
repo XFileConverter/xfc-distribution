@@ -34,8 +34,11 @@ $refused = $false
 try { & $install -Dir $dir -NoPath } catch { $refused = $true }
 Check $refused 'the existing folder was overwritten'
 
-Step 'convert PNG -> WebP with xfc-cli.exe (found on the PATH)'
+Step 'install conv.pillow (it is not a default module)'
 Copy-Item (Join-Path $PSScriptRoot 'sample.png') (Join-Path $w 'in.png')
+Check ((Run 'xfc-cli' modules install --yes conv.pillow) -eq 0) 'modules install failed'
+
+Step 'convert PNG -> WebP with xfc-cli.exe (found on the PATH)'
 Check ((Run 'xfc-cli' convert (Join-Path $w 'in.png') -t webp) -eq 0) 'convert failed'
 Check (Test-Path (Join-Path $w 'in.webp')) 'no WebP written'
 Check ((Get-Command xfc-cli).Source -like '*.exe') 'xfc-cli resolves to the .cmd, not the .exe'

@@ -181,6 +181,8 @@ def readme(state: dict) -> str:
 A portable, self-updating file converter. This folder is complete: it needs no Python or
 other software, and it can be moved anywhere.
 
+  {cli} modules search image             find converters for your formats
+  {cli} modules install conv.pillow      install one (here: PNG, JPEG, WebP, GIF, ...)
   {cli} convert picture.png -t webp     convert a file
   {cli} formats                          what it can read and write
   {cli} modules update                   update everything (also: modules check)
