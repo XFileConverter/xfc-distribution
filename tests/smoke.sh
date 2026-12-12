@@ -62,10 +62,40 @@ mv "$w/apps/XFileConverter" "$w/moved folder"
 "$w/moved folder/xfc-cli" --xfc-launcher status | tee "$w/status"
 grep -q "uv [0-9]" "$w/status" || fail "status names no uv version"
 
-step "--no-path leaves ~/.local/bin alone"
+step "--no-path leaves ~/.local/bin alone; --modules into an empty folder"
 rm -rf "$HOME/.local/bin"
-sh "$install" --dir "$w/second" --no-path
+mkdir "$w/second"
+sh "$install" --dir "$w/second" --no-path --modules conv.pillow </dev/null
 [ ! -e "$HOME/.local/bin" ] || fail "--no-path created ~/.local/bin"
+"$w/second/xfc-cli" modules list | grep -q "^conv.pillow " || fail "--modules didn't install conv.pillow"
+
+step "a folder that isn't empty is refused"
+mkdir "$w/full" && echo mine >"$w/full/file"
+if sh "$install" --dir "$w/full" --yes 2>"$w/err"; then fail "installed into a folder that isn't empty"; fi
+grep -q "not empty" "$w/err" || fail "unexpected message: $(cat "$w/err")"
+[ "$(cat "$w/full/file")" = mine ] || fail "a file in the chosen folder changed"
+
+step "a module that can't be installed: installed anyway, exit code 100"
+set +e
+sh "$install" --dir "$w/third" --no-path --modules conv.does-not-exist </dev/null
+code=$?
+set -e
+[ "$code" -eq 100 ] || fail "exit code $code instead of 100"
+[ -x "$w/third/xfc-cli" ] || fail "not installed"
+
+# the questions, answered through a pseudo-terminal (util-linux script; not on macOS)
+if [ "$(uname -s)" = Linux ] && command -v script >/dev/null 2>&1; then
+    step "interactive: folder, no PATH link, module 1 of the list, proceed"
+    first="$(awk -F '\t' '!/^#/ && $3 ~ /linux/ { print $1; exit }' "$dist/modules.tsv")"
+    printf '%s\nn\n1\ny\n' "$w/fourth" | script -qec "sh '$install'" /dev/null | tr -d '\r' | tee "$w/out"
+    grep -q "Proceed with installation" "$w/out" || fail "no confirmation question"
+    [ ! -e "$HOME/.local/bin" ] || fail "answered no, but ~/.local/bin was created"
+    "$w/fourth/xfc-cli" modules list | grep -q "^$first " || fail "the picked module $first isn't installed"
+
+    step "interactive: answering no installs nothing"
+    printf '%s\n\n\nn\n' "$w/fifth" | script -qec "sh '$install'" /dev/null >/dev/null || true
+    [ ! -e "$w/fifth" ] || fail "answered no, but $w/fifth was created"
+fi
 
 rm -rf "$w"
 printf '\nsmoke test passed\n'

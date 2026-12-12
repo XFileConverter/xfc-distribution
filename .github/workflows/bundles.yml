@@ -66,7 +66,7 @@ jobs:
           path: dist
       - name: Checksums
         shell: bash
-        run: cd dist && sha256sum xfileconverter-* | grep -v '\.json$' > SHA256SUMS && cat SHA256SUMS
+        run: cd dist && sha256sum xfileconverter-* modules.tsv | grep -v '\.json$' > SHA256SUMS && cat SHA256SUMS
       # Linux: a Debian container, which has no Python (ca-certificates only, for HTTPS)
       - name: Smoke test (Debian, no Python)
         if: runner.os == 'Linux'
@@ -104,7 +104,7 @@ jobs:
       - name: Checksums
         run: |
           cd dist
-          find . -maxdepth 1 \( -name 'xfileconverter-*.tar.gz' -o -name 'xfileconverter-*.zip' \) -printf '%f\n' \
+          find . -maxdepth 1 \( -name 'xfileconverter-*.tar.gz' -o -name 'xfileconverter-*.zip' -o -name modules.tsv \) -printf '%f\n' \
             | sort | xargs sha256sum > SHA256SUMS
           cat SHA256SUMS
           ls -l

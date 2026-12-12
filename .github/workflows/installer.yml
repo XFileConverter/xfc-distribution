@@ -51,7 +51,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           Expand-Archive dist/xfileconverter-windows-x86_64.zip -DestinationPath bundle
-          uv run --no-project -p 3.13 python -I build/installer_modules.py --out installer
+          uv run --no-project -p 3.13 python -I build/installer_modules.py --tsv dist/modules.tsv --out installer
           & $env:ISCC --quiet-progress "/DAppVersion=$($env:VERSION.TrimStart('v'))" "/DBundleDir=$PWD\bundle\XFileConverter" installer\xfc.iss
           if ($LASTEXITCODE) { throw "ISCC exited with $LASTEXITCODE" }
           Get-ChildItem dist-installer | Format-Table Name, Length

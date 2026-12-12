@@ -11,7 +11,8 @@
 ; what to run later, and the exit code is 100 instead of 0.
 ;
 ; Build (the CI does it in .github/workflows/installer.yml):
-;   python build/installer_modules.py --out installer      the module list from the registry
+;   python build/installer_modules.py --tsv dist/modules.tsv --out installer
+;                                     the module list (modules.tsv: next to the bundles, by bundle.py)
 ;   ISCC /DAppVersion=0.x.y "/DBundleDir=<unpacked zip>\XFileConverter" installer\xfc.iss
 ;
 ; Command-line options of the installer, besides Inno Setup's own (/VERYSILENT, /DIR=, /COMPONENTS=,
