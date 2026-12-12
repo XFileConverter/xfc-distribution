@@ -189,7 +189,7 @@ begin
   end;
 end;
 
-{ Also runs in silent installations, which skip NextButtonClick: the real guard. }
+{ The last check before anything is written (NextButtonClick may not run for a skipped page). }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := DirProblem(WizardDirValue);
