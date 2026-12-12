@@ -56,7 +56,6 @@ jobs:
             echo
             echo '- Linux, macOS: `curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | sh`'
             echo '- Windows (PowerShell): `irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex`'
-            echo
             echo '- Windows installer: `xfileconverter-setup-windows-x86_64.exe` below (pick the modules to install;'
             echo '  unsigned, so Windows asks for confirmation: "More info" → "Run anyway")'
             echo
