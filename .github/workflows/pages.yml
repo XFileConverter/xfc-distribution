@@ -53,4 +53,5 @@ jobs:
           [scriptblock]::Create($s) | Out-Null
       - name: curl gets the sh script
         shell: bash
-        run: curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | head -3 | grep -q 'XFileConverter installer'
+        # the whole file first: head closing the pipe early makes curl fail (exit 23)
+        run: curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh -o install.sh && head -3 install.sh | grep -q 'XFileConverter installer'
