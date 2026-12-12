@@ -1,0 +1,67 @@
+# Build the Windows installer (installer/xfc.iss) around the Windows bundle of the artifact
+# "bundles" and smoke-test it (silent installs and uninstalls). Called by ci.yml and release.yml;
+# the installer is kept as the artifact "installer".
+name: Installer
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: the version shown by the installer (X.Y.Z or vX.Y.Z)
+        type: string
+        default: 0.0.0
+
+permissions:
+  contents: read
+
+env:
+  # Inno Setup, pinned: https://github.com/jrsoftware/issrc/releases
+  INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+  INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundles
+          path: dist
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $exe = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Invoke-WebRequest -Uri $env:INNO_URL -OutFile $exe -UseBasicParsing
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup download has SHA-256 $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP 'inno'
+          $p = Start-Process $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "Inno Setup's installer exited with $($p.ExitCode)" }
+          & "$dir\ISCC.exe" --version
+          "ISCC=$dir\ISCC.exe" >> $env:GITHUB_ENV
+      - name: Build
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          Expand-Archive dist/xfileconverter-windows-x86_64.zip -DestinationPath bundle
+          uv run --no-project -p 3.13 python -I build/installer_modules.py --out installer
+          & $env:ISCC --quiet-progress "/DAppVersion=$($env:VERSION.TrimStart('v'))" "/DBundleDir=$PWD\bundle\XFileConverter" installer\xfc.iss
+          if ($LASTEXITCODE) { throw "ISCC exited with $LASTEXITCODE" }
+          Get-ChildItem dist-installer | Format-Table Name, Length
+      - name: Smoke test
+        shell: pwsh
+        run: tests/smoke-installer.ps1 dist-installer/xfileconverter-setup-windows-x86_64.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: dist-installer/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

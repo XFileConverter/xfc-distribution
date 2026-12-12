@@ -23,8 +23,14 @@ jobs:
     needs: check
     uses: ./.github/workflows/bundles.yml
 
-  release:
+  installer:
     needs: bundles
+    uses: ./.github/workflows/installer.yml
+    with:
+      version: ${{ github.ref_name }}
+
+  release:
+    needs: [bundles, installer]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -35,6 +41,12 @@ jobs:
         with:
           name: bundles
           path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: dist
+      - name: Checksum of the installer
+        run: cd dist && sha256sum xfileconverter-setup-*.exe >> SHA256SUMS && cat SHA256SUMS
       - name: Release notes
         run: |
           {
@@ -44,6 +56,9 @@ jobs:
             echo
             echo '- Linux, macOS: `curl -fsSL https://xfileconverter.github.io/xfc-distribution/install.sh | sh`'
             echo '- Windows (PowerShell): `irm https://xfileconverter.github.io/xfc-distribution/install.ps1 | iex`'
+            echo
+            echo '- Windows installer: `xfileconverter-setup-windows-x86_64.exe` below (pick the modules to install;'
+            echo '  unsigned, so Windows asks for confirmation: "More info" → "Run anyway")'
             echo
             echo "Or download the file for your system below and unpack it anywhere."
             echo "See [Installing](https://xfileconverter.github.io/xfc-docs/installing/)."

@@ -24,7 +24,7 @@ jobs:
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
-          $found = foreach ($f in 'site/install.ps1', 'tests/smoke.ps1') {
+          $found = foreach ($f in 'site/install.ps1', 'tests/smoke.ps1', 'tests/smoke-installer.ps1') {
             Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning `
               -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions
           }
@@ -41,3 +41,7 @@ jobs:
         [{"platform": "linux-x86_64", "os": "ubuntu-latest"},
          {"platform": "linux-aarch64", "os": "ubuntu-24.04-arm"},
          {"platform": "windows-x86_64", "os": "windows-latest"}]
+
+  installer:
+    needs: bundles
+    uses: ./.github/workflows/installer.yml
