@@ -208,7 +208,7 @@ begin
   SetStatus('Checking for newer versions...');
   try
     if not ExecAndCaptureOutput(ExpandConstant('{app}\xfc-cli.exe'), 'modules check --exit-code',
-      ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code, Output) then
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code, Output) then
       Exit;
   except
     Log('modules check: ' + GetExceptionMessage);
