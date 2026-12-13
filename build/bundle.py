@@ -80,7 +80,7 @@ _PRE = {"a": 0, "b": 1, "rc": 2}
 
 
 def version_key(version: str) -> tuple:
-    """Sort key for the versions modules use (0.x.y, 0.x.yrcN; aN and bN too): a release after
+    """Sort key for the versions modules use (X.Y.Z, X.Y.ZrcN; aN and bN too): a release after
     its pre-releases. A version this can't read sorts before all others."""
     m = _VERSION.fullmatch(version.strip())
     if not m:

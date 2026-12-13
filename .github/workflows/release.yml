@@ -1,4 +1,4 @@
-# Push a tag vX.Y.Z (git tag -a v0.1.0 -m "…" && git push origin v0.1.0) to build, smoke-test and
+# Push a tag vX.Y.Z (git tag -a v1.0.0 -m "…" && git push origin v1.0.0) to build, smoke-test and
 # publish the bundles of all four platforms with SHA256SUMS. The install scripts download from
 # the latest release. The bundles contain the newest released modules at build time.
 name: Release
@@ -16,8 +16,8 @@ jobs:
     steps:
       - name: Check the tag
         run: |
-          echo "$GITHUB_REF_NAME" | grep -Eq '^v0\.[0-9]+\.[0-9]+$' \
-            || { echo "::error::tags are v0.x.y (versions stay below 1.0.0)"; exit 1; }
+          echo "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+            || { echo "::error::tags are vX.Y.Z"; exit 1; }
 
   bundles:
     needs: check
@@ -80,7 +80,7 @@ jobs:
         # version: a fix for an older version, published later, must not replace a newer one
         run: |
           highest="$( { gh release list --limit 1000 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'
-                        echo "$GITHUB_REF_NAME"; } | grep -E '^v0\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+                        echo "$GITHUB_REF_NAME"; } | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
           if [ "$highest" = "$GITHUB_REF_NAME" ]; then
             latest=--latest
           else

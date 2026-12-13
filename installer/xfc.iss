@@ -13,7 +13,7 @@
 ; Build (the CI does it in .github/workflows/installer.yml):
 ;   python build/installer_modules.py --tsv dist/modules.tsv --out installer
 ;                                     the module list (modules.tsv: next to the bundles, by bundle.py)
-;   ISCC /DAppVersion=0.x.y "/DBundleDir=<unpacked zip>\XFileConverter" installer\xfc.iss
+;   ISCC /DAppVersion=X.Y.Z "/DBundleDir=<unpacked zip>\XFileConverter" installer\xfc.iss
 ;
 ; Command-line options of the installer, besides Inno Setup's own (/VERYSILENT, /DIR=, /COMPONENTS=,
 ; /TASKS=, /LOG=, ...):

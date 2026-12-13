@@ -42,7 +42,7 @@ sh tests/smoke.sh dist        # or: pwsh tests/smoke.ps1 dist (changes your user
 
 ## Release
 
-Push a tag `v0.x.y`; `release.yml` builds and smoke-tests all four bundles and publishes them with
+Push a tag `vX.Y.Z`; `release.yml` builds and smoke-tests all four bundles and publishes them with
 `SHA256SUMS` and a build provenance attestation. The bundles hold the newest released modules at
 build time and update themselves afterwards, so a new bundle is only needed now and then (for
 example when a new user would otherwise download many updates at the first start).
