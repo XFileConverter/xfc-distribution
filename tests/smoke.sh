@@ -75,13 +75,23 @@ if sh "$install" --dir "$w/full" --yes 2>"$w/err"; then fail "installed into a f
 grep -q "not empty" "$w/err" || fail "unexpected message: $(cat "$w/err")"
 [ "$(cat "$w/full/file")" = mine ] || fail "a file in the chosen folder changed"
 
-step "a module that can't be installed: installed anyway, exit code 100"
+step "a module that can't be installed: installed anyway, exit code 100 (script read from stdin, as with curl | sh)"
 set +e
-sh "$install" --dir "$w/third" --no-path --modules conv.does-not-exist </dev/null
+sh -s -- --dir "$w/third" --no-path --modules conv.does-not-exist <"$install"
 code=$?
 set -e
 [ "$code" -eq 100 ] || fail "exit code $code instead of 100"
 [ -x "$w/third/xfc-cli" ] || fail "not installed"
+
+step "a download cut short runs nothing (each length of install.sh)"
+lines="$(wc -l <"$install")"
+n=1
+while [ "$n" -lt "$lines" ]; do
+    out="$(head -n "$n" "$install" | sh -s -- --dir "$w/cut" --yes 2>/dev/null)" || true
+    [ -z "$out" ] || fail "the first $n lines of install.sh printed: $out"
+    [ ! -e "$w/cut" ] || fail "the first $n lines of install.sh created $w/cut"
+    n=$((n + 1))
+done
 
 # the questions, answered through a pseudo-terminal (util-linux script; not on macOS)
 if [ "$(uname -s)" = Linux ] && command -v script >/dev/null 2>&1; then
