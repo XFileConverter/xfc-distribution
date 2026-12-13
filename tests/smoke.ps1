@@ -75,6 +75,34 @@ $second = Join-Path $w 'second'
 $userPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
 Check (-not (($userPath -split ';') -contains $second)) '-NoPath changed the user Path'
 
+Step 'irm | iex: options from XFC_* variables, nothing left behind in the session'
+# a new process, so the script runs at the global scope, as when typed at the prompt
+$iexDir = Join-Path $w 'iex'
+$session = @'
+$ErrorActionPreference = 'Continue'; $ProgressPreference = 'Continue'
+Get-Content -LiteralPath $env:XFC_SMOKE_SCRIPT -Raw | Invoke-Expression
+$left = @()
+foreach ($v in 'Dir', 'NoPath', 'Yes', 'Version', 'Repo', 'tmp', 'base', 'name', 'archive', 'unpack') {
+    if (Get-Variable -Name $v -ErrorAction SilentlyContinue) { $left += "variable $v" }
+}
+foreach ($f in 'Fail', 'Get-Asset') {
+    if (Get-Command -Name $f -CommandType Function -ErrorAction SilentlyContinue) { $left += "function $f" }
+}
+if ($ErrorActionPreference -ne 'Continue') { $left += 'ErrorActionPreference' }
+if ($ProgressPreference -ne 'Continue') { $left += 'ProgressPreference' }
+if ($left) { Write-Host "left in the session: $($left -join ', ')"; exit 1 }
+exit 0
+'@
+$env:XFC_SMOKE_SCRIPT = (Resolve-Path $install).Path
+$env:XFC_DIR = $iexDir
+$env:XFC_NO_PATH = '1'
+$shell = (Get-Process -Id $PID).Path  # pwsh or Windows PowerShell, whichever runs this test
+& $shell -NoProfile -NonInteractive -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($session)))
+$code = $LASTEXITCODE
+Remove-Item Env:XFC_SMOKE_SCRIPT, Env:XFC_DIR, Env:XFC_NO_PATH
+Check (Test-Path -LiteralPath (Join-Path $iexDir 'xfc-cli.exe')) 'not installed through iex'
+Check ($code -eq 0) 'the script left something behind in the session (see above)'
+
 # clean up the user Path
 $rest = ($userPath -split ';' | Where-Object { $_ -and $_ -ne $dir }) -join ';'
 Set-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value $rest -Type ExpandString

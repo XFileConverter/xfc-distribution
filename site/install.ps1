@@ -17,6 +17,10 @@
 # Nothing is written outside the folder except its entry in your user Path. To uninstall,
 # delete both. Documentation: https://xfileconverter.github.io/xfc-docs/installing/
 
+# Everything runs in a script block of its own: with iex, nothing (variables, functions,
+# preferences) is left behind in your session, and a download cut short runs nothing.
+
+& {
 param(
     [string]$Dir = $env:XFC_DIR,
     [switch]$NoPath = ($env:XFC_NO_PATH -eq '1'),
@@ -140,3 +144,4 @@ if ($added) {
     Write-Host "Try: & `"$Dir\xfc-cli.exe`" convert picture.png -t webp"
     Write-Host "Updates: xfc-cli modules update. Uninstall: delete $Dir."
 }
+} @args  # the options given to the script (none with iex)
