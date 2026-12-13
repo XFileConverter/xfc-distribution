@@ -158,7 +158,8 @@ fetch() {
                     curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$tmp/$1" "$base/$1"
                 fi
             elif command -v wget >/dev/null 2>&1; then
-                if [ "${2:-}" = progress ]; then
+                # --show-progress: GNU wget 1.16 and newer only (not BusyBox)
+                if [ "${2:-}" = progress ] && wget --help 2>&1 | grep -q -- --show-progress; then
                     wget -q --show-progress -O "$tmp/$1" "$base/$1"
                 else
                     wget -q -O "$tmp/$1" "$base/$1"
