@@ -28,6 +28,7 @@ $dir = Join-Path $w 'apps\XFileConverter'
 & $install -Dir $dir -Yes
 $userPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
 Check (($userPath -split ';') -contains $dir) 'the folder is not in the user Path'
+Check (-not (Get-ChildItem -LiteralPath (Split-Path $dir) -Force -Filter '.xfc-install-*')) 'the unpack folder was left behind'
 
 Step 'a second install into the same folder is refused'
 $refused = $false
@@ -102,6 +103,18 @@ $code = $LASTEXITCODE
 Remove-Item Env:XFC_SMOKE_SCRIPT, Env:XFC_DIR, Env:XFC_NO_PATH
 Check (Test-Path -LiteralPath (Join-Path $iexDir 'xfc-cli.exe')) 'not installed through iex'
 Check ($code -eq 0) 'the script left something behind in the session (see above)'
+
+Step 'install onto another drive than %TEMP% (if there is one: the checkout, on CI runners)'
+$tempDrive = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetTempPath())
+$otherParent = Join-Path (Split-Path $PSScriptRoot) ('.xfc-smoke-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+Write-Host "%TEMP% is on $tempDrive, the target on $([System.IO.Path]::GetPathRoot($otherParent))"
+try {
+    & $install -Dir (Join-Path $otherParent 'XFileConverter') -NoPath
+    Check (Test-Path -LiteralPath (Join-Path $otherParent 'XFileConverter\xfc-cli.exe')) 'not installed'
+    Check (-not (Get-ChildItem -LiteralPath $otherParent -Force -Filter '.xfc-install-*')) 'the unpack folder was left behind'
+} finally {
+    Remove-Item -LiteralPath $otherParent -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # clean up the user Path
 $rest = ($userPath -split ';' | Where-Object { $_ -and $_ -ne $dir }) -join ';'

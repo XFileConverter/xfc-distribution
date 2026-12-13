@@ -93,15 +93,25 @@ try {
     if ($actual -ne $expected) { Fail "$name doesn't match its SHA-256 checksum; nothing was installed" }
 
     # ---- unpack ----
+    # next to the folder, on the same drive: Windows PowerShell can't move a folder from %TEMP%
+    # to another drive
     Write-Host "Unpacking into $Dir"
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $unpack = Join-Path $tmp 'unpack'
-    [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $unpack)
-    $top = Join-Path $unpack 'XFileConverter'
-    if (-not (Test-Path -LiteralPath (Join-Path $top 'xfc-cli.exe'))) { Fail "$name has an unexpected layout" }
     $parent = Split-Path -Parent $Dir
-    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent | Out-Null }
-    Move-Item -LiteralPath $top -Destination $Dir
+    $unpack = Join-Path $parent ('.xfc-install-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    try {
+        $folder = [System.IO.Directory]::CreateDirectory($unpack)  # and $parent, if it is new
+        $folder.Attributes = $folder.Attributes -bor [System.IO.FileAttributes]::Hidden
+    } catch { Fail "can't create a folder in ${parent}: $($_.Exception.Message)" }
+    try {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $unpack)
+        $top = Join-Path $unpack 'XFileConverter'
+        if (-not (Test-Path -LiteralPath (Join-Path $top 'xfc-cli.exe'))) { Fail "$name has an unexpected layout" }
+        try { Move-Item -LiteralPath $top -Destination $Dir }
+        catch { Copy-Item -LiteralPath $top -Destination $Dir -Recurse }  # still another drive (a junction)
+    } finally {
+        Remove-Item -LiteralPath $unpack -Recurse -Force -ErrorAction SilentlyContinue
+    }
 } finally {
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
