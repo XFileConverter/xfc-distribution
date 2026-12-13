@@ -26,6 +26,7 @@ import io
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -74,11 +75,30 @@ def fetch(url: str) -> bytes:
     raise AssertionError
 
 
+_VERSION = re.compile(r"v?(\d+(?:\.\d+)*)(?:(a|b|rc)(\d+))?")
+_PRE = {"a": 0, "b": 1, "rc": 2}
+
+
+def version_key(version: str) -> tuple:
+    """Sort key for the versions modules use (0.x.y, 0.x.yrcN; aN and bN too): a release after
+    its pre-releases. A version this can't read sorts before all others."""
+    m = _VERSION.fullmatch(version.strip())
+    if not m:
+        return (0, ())
+    release = [int(n) for n in m[1].split(".")]
+    while len(release) > 1 and release[-1] == 0:  # 1.0 == 1.0.0
+        release.pop()
+    pre = (_PRE[m[2]], int(m[3])) if m[2] else (3, 0)
+    return (1, tuple(release), pre)
+
+
 def latest_stable(index: dict, mid: str) -> dict:
-    for release in index["modules"][mid]["releases"]:
-        if not release["prerelease"]:
-            return release
-    raise SystemExit(f"{mid} has no stable release in the index")
+    """The highest stable release: the index lists releases by date, and a fix for an older
+    version can be published after a newer one."""
+    stable = [r for r in index["modules"][mid]["releases"] if not r["prerelease"]]
+    if not stable:
+        raise SystemExit(f"{mid} has no stable release in the index")
+    return max(stable, key=lambda r: version_key(r["version"]))
 
 
 def unpack_module(index: dict, mid: str, dest: Path) -> Path:
